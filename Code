@@ -1,0 +1,247 @@
+#!/usr/bin/env python3
+"""
+Simple Restaurant Order Management System
+Data Structures: Queue + Linked List (FIFO)
+"""
+
+from datetime import datetime
+
+# Node for Linked List
+class Node:
+    def __init__(self, data):
+        self.data = data
+        self.next = None
+
+# Queue using Linked List (FIFO - First In, First Out)
+class OrderQueue:
+    def __init__(self):
+        self.front = None
+        self.rear = None
+        self.size = 0
+    
+    def enqueue(self, order):
+        """Add order to rear of queue"""
+        new_node = Node(order)
+        if self.rear is None:
+            self.front = self.rear = new_node
+        else:
+            self.rear.next = new_node
+            self.rear = new_node
+        self.size += 1
+        print(f"✅ Order added to queue! Queue size: {self.size}")
+    
+    def dequeue(self):
+        """Remove order from front of queue"""
+        if self.front is None:
+            return None
+        
+        order = self.front.data
+        self.front = self.front.next
+        if self.front is None:
+            self.rear = None
+        self.size -= 1
+        print(f"🍽️ Order served! Queue size: {self.size}")
+        return order
+    
+    def is_empty(self):
+        return self.front is None
+    
+    def show_queue(self):
+        """Display all orders in queue"""
+        if self.is_empty():
+            print("📋 No orders in queue")
+            return
+        
+        current = self.front
+        position = 1
+        print(f"\n⏳ QUEUE ({self.size} orders):")
+        while current:
+            order = current.data
+            print(f"{position}. {order['name']} - Table {order['table']} - ₹{order['total']}")
+            current = current.next
+            position += 1
+
+# Simple Menu
+MENU = {
+    1: {"name": "Tea", "price": 25},
+    2: {"name": "Coffee", "price": 40}, 
+    3: {"name": "Samosa", "price": 50},
+    4: {"name": "Paneer Tikka", "price": 180},
+    5: {"name": "Dal Tadka", "price": 130},
+    6: {"name": "Naan", "price": 40},
+    7: {"name": "Rice", "price": 100},
+    8: {"name": "Ice Cream", "price": 80}
+}
+
+# Restaurant Management System
+class Restaurant:
+    def __init__(self):
+        self.queue = OrderQueue()
+        self.served_orders = []
+        self.tables = set(range(1, 11))  # Tables 1-10
+        self.occupied_tables = set()
+    
+    def show_menu(self):
+        """Display menu"""
+        print("\n🍽️ MENU:")
+        print("-" * 30)
+        for item_id, item in MENU.items():
+            print(f"{item_id}. {item['name']} - ₹{item['price']}")
+    
+    def take_order(self):
+        """Take new order"""
+        print("\n📝 NEW ORDER:")
+        
+        # Customer details
+        name = input("Customer name: ").strip()
+        if not name:
+            print("❌ Name required!")
+            return
+        
+        try:
+            table = int(input("Table number (1-10): "))
+            if table not in self.tables:
+                print("❌ Invalid table!")
+                return
+            if table in self.occupied_tables:
+                print("❌ Table occupied!")
+                return
+        except ValueError:
+            print("❌ Invalid table number!")
+            return
+        
+        # Order items
+        order_items = []
+        total = 0
+        
+        self.show_menu()
+        print("\nSelect items (enter 0 to finish):")
+        
+        while True:
+            try:
+                item_id = int(input("Item ID: "))
+                if item_id == 0:
+                    break
+                if item_id not in MENU:
+                    print("❌ Invalid item!")
+                    continue
+                
+                qty = int(input("Quantity: "))
+                if qty < 1:
+                    continue
+                
+                item = MENU[item_id]
+                order_items.append(f"{qty} x {item['name']}")
+                total += item['price'] * qty
+                print(f"✅ Added: {qty} x {item['name']}")
+                
+            except ValueError:
+                print("❌ Invalid input!")
+        
+        if not order_items:
+            print("❌ No items selected!")
+            return
+        
+        # Create order
+        order = {
+            'name': name,
+            'table': table,
+            'items': order_items,
+            'total': total,
+            'time': datetime.now().strftime('%H:%M:%S')
+        }
+        
+        # Add to queue and reserve table
+        self.queue.enqueue(order)
+        self.occupied_tables.add(table)
+        
+        print(f"\n🎉 Order placed!")
+        print(f"👤 {name} | 🪑 Table {table} | 💰 ₹{total}")
+        print(f"📝 Items: {', '.join(order_items)}")
+    
+    def serve_order(self):
+        """Serve next order (FIFO)"""
+        order = self.queue.dequeue()
+        if not order:
+            print("📋 No orders to serve!")
+            return
+        
+        # Free table and add to served
+        self.occupied_tables.discard(order['table'])
+        order['served_time'] = datetime.now().strftime('%H:%M:%S')
+        self.served_orders.append(order)
+        
+        print(f"\n✅ ORDER SERVED:")
+        print(f"👤 {order['name']} | 🪑 Table {order['table']}")
+        print(f"💰 Total: ₹{order['total']}")
+        print(f"📝 Items: {', '.join(order['items'])}")
+        print(f"🪑 Table {order['table']} now available")
+    
+    def show_status(self):
+        """Show restaurant status"""
+        available = len(self.tables) - len(self.occupied_tables)
+        print(f"\n🏪 STATUS:")
+        print(f"🪑 Available tables: {available}/10")
+        print(f"⏳ Queue size: {self.queue.size}")
+        print(f"✅ Served today: {len(self.served_orders)}")
+        
+        if self.occupied_tables:
+            print(f"🔒 Occupied tables: {sorted(self.occupied_tables)}")
+    
+    def show_served(self):
+        """Show served orders"""
+        if not self.served_orders:
+            print("\n📋 No orders served yet")
+            return
+        
+        print(f"\n✅ SERVED ORDERS ({len(self.served_orders)}):")
+        for i, order in enumerate(self.served_orders, 1):
+            print(f"{i}. {order['name']} - Table {order['table']} - ₹{order['total']}")
+    
+    def run(self):
+        """Main menu"""
+        while True:
+            print("\n" + "="*40)
+            print("🌿 GREEN GARDEN RESTAURANT 🌿")
+            print("="*40)
+            
+            self.show_status()
+            
+            print(f"""
+📋 MENU:
+1. Show Menu
+2. Take Order
+3. View Queue  
+4. Serve Order (FIFO)
+5. Served Orders
+6. Exit
+""")
+            
+            choice = input("Choose (1-6): ").strip()
+            
+            if choice == '1':
+                self.show_menu()
+            elif choice == '2':
+                self.take_order()
+            elif choice == '3':
+                self.queue.show_queue()
+            elif choice == '4':
+                self.serve_order()
+            elif choice == '5':
+                self.show_served()
+            elif choice == '6':
+                print("👋 Thank you!")
+                break
+            else:
+                print("❌ Invalid choice!")
+            
+            input("\nPress Enter to continue...")
+
+# Run the program
+if __name__ == "__main__":
+    print("🌿 Welcome to Green Garden Restaurant! 🌿")
+    print("📋 Queue + Linked List Demo (FIFO Order Processing)")
+    input("Press Enter to start...")
+    
+    restaurant = Restaurant()
+    restaurant.run()
